@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==8.2.0
+pytest-spark==0.6.0
+ruff==0.4.4
+dbt-core==1.8.3
+dbt-spark==1.8.0
