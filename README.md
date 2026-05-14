@@ -4,22 +4,29 @@ End-to-end batch data pipeline ingesting NYC TLC Yellow Taxi data (~15M rows/mon
 
 ## Architecture
 
-```
-NYC TLC CDN (parquet)
-        │
-        ▼
-┌─────────────────────────────────────────────────────────┐
-│                  Airflow (Orchestration)                 │
-│  ingest_bronze ──▶ transform_silver ──▶ aggregate_gold  │
-│                                              │           │
-│                                          dbt run/test    │
-└─────────────────────────────────────────────────────────┘
-        │               │               │
-        ▼               ▼               ▼
-  MinIO/S3          MinIO/S3        MinIO/S3
-  bronze/           silver/         gold/
-  nyc_taxi/         nyc_taxi/       nyc_taxi/
-  (raw Delta)    (clean Delta)   (aggregated Delta)
+```mermaid
+flowchart TD
+    SRC[NYC TLC CDN\nparquet files]
+
+    subgraph Airflow [Airflow Orchestration]
+        IB[ingest_bronze]
+        TS[transform_silver]
+        AG[aggregate_gold]
+        DBT[dbt run / test]
+        IB --> TS --> AG --> DBT
+    end
+
+    subgraph Lakehouse [MinIO / S3 — Delta Lake]
+        B[(bronze\nraw Delta\nyear/month)]
+        S[(silver\nclean Delta\nyear/month)]
+        G[(gold\naggregated Delta)]
+    end
+
+    SRC --> IB
+    IB --> B
+    TS --> S
+    AG --> G
+    DBT -->|reads| G
 ```
 
 ### Layer contract
