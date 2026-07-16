@@ -2,8 +2,8 @@
 Bronze → Silver: clean, deduplicate, validate, conform, and enrich NYC Taxi data.
 
 Silver is the trusted, conformed fact table (one row per trip, surrogate
-`trip_id`). dbt reads it as a source and builds the gold aggregations — Spark
-owns bronze→silver, dbt owns silver→gold.
+`trip_id`). `aggregate_gold.py` reads it to build the gold serving tables —
+Spark owns bronze → silver → gold.
 
 Usage:
     spark-submit spark/jobs/transform_silver.py --year 2024 --month 1

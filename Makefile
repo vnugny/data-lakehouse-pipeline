@@ -6,11 +6,12 @@ YEAR  ?= 2024
 MONTH ?= 1
 
 # ─── Local run (no Docker, no network) — Spark local mode → local Delta ───────
-run-local:          ## Ingest synthetic data → bronze → silver on local disk
+run-local:          ## Ingest synthetic data → bronze → silver → gold on local disk
 	LAKEHOUSE_ROOT=$(LAKEHOUSE_ROOT) python spark/jobs/ingest_bronze.py --year $(YEAR) --month $(MONTH) --synthetic
 	LAKEHOUSE_ROOT=$(LAKEHOUSE_ROOT) python spark/jobs/transform_silver.py --year $(YEAR) --month $(MONTH)
+	LAKEHOUSE_ROOT=$(LAKEHOUSE_ROOT) python spark/jobs/aggregate_gold.py --year $(YEAR) --month $(MONTH)
 
-verify-local:       ## Assert the local silver table is present, shaped, and clean
+verify-local:       ## Assert the local silver + gold tables are present, shaped, and clean
 	LAKEHOUSE_ROOT=$(LAKEHOUSE_ROOT) python scripts/verify_local.py
 
 # ─── Full stack (Docker: MinIO + Spark + Hive + Trino + Airflow) ─────────────
