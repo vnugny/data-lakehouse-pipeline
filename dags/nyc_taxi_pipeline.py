@@ -3,6 +3,9 @@ NYC Taxi end-to-end pipeline DAG.
 
 Schedule: monthly, runs on the 5th of each month for the previous month.
 Stages: ingest_bronze → transform_silver → aggregate_gold → dbt_run → dbt_test
+
+Spark owns bronze → silver → gold (Delta). dbt then models the gold tables for
+BI; see the README for the current state of the dbt leg.
 """
 from datetime import datetime, timedelta
 
@@ -68,7 +71,18 @@ with DAG(
         name=f"silver-nyc-taxi-{YEAR}-{MONTH}",
     )
 
-    # Gold is owned by dbt (silver → gold), not a Spark job — see README.
+    aggregate_gold = SparkSubmitOperator(
+        task_id="aggregate_gold",
+        application="/opt/airflow/dags/../spark/jobs/aggregate_gold.py",
+        conn_id=SPARK_CONN_ID,
+        application_args=["--year", YEAR, "--month", MONTH],
+        jars=DELTA_JARS,
+        conf={
+            "spark.sql.extensions": "io.delta.sql.DeltaSparkSessionExtension",
+            "spark.sql.catalog.spark_catalog": "org.apache.spark.sql.delta.catalog.DeltaCatalog",
+        },
+        name=f"gold-nyc-taxi-{YEAR}-{MONTH}",
+    )
 
     dbt_run = BashOperator(
         task_id="dbt_run",
@@ -87,4 +101,4 @@ with DAG(
         ),
     )
 
-    ingest_bronze >> transform_silver >> dbt_run >> dbt_test
+    ingest_bronze >> transform_silver >> aggregate_gold >> dbt_run >> dbt_test

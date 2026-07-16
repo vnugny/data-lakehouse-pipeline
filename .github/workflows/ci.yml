@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install ruff
-      - run: ruff check spark/ dags/ tests/
+      - run: ruff check spark/ dags/ tests/ scripts/
 
   unit-tests:
     name: Unit Tests
@@ -39,6 +39,34 @@ jobs:
 
       - name: Run tests
         run: pytest tests/ -v --tb=short
+
+  e2e:
+    name: End-to-End (synthetic)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # Proves the pipeline actually runs, which the unit tests do not: they
+      # check the transforms in isolation, not that the jobs read/write Delta
+      # and chain together. Synthetic data keeps it hermetic (no TLC download).
+      - name: Run bronze -> silver -> gold on synthetic data
+        run: make run-local LAKEHOUSE_ROOT=/tmp/lakehouse
+
+      - name: Verify silver + gold (schema, cleaning, reconciliation)
+        run: make verify-local LAKEHOUSE_ROOT=/tmp/lakehouse
 
   dbt-parse:
     name: dbt Parse Check
