@@ -1,5 +1,7 @@
 # data-lakehouse-pipeline
 
+[![CI](https://github.com/vnugny/data-lakehouse-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/vnugny/data-lakehouse-pipeline/actions/workflows/ci.yml)
+
 End-to-end batch lakehouse: NYC TLC Yellow Taxi data ingested through a Delta Lake
 medallion (bronze → silver → gold) with Airflow orchestration and PySpark processing.
 
